@@ -1,0 +1,422 @@
+---
+// Public certificate verification. Certificates issued from the CMS print a QR
+// code linking to /verify?code=XXXX. The check runs in the visitor's browser
+// (see src/api/certificates.api.ts) so the backend logs the real requester.
+export const prerender = false;
+
+import '../styles/global.css';
+
+import Footer from '@components/Footer.astro';
+import Header from '@components/Header.astro';
+import { CertificateVerify } from '../components/CertificateVerify';
+import BaseLayout from '../layouts/Layout.astro';
+
+const initialCode = (Astro.url.searchParams.get('code') ?? '').slice(0, 64);
+
+// Results are per-code and logged per request: never cache this page.
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+---
+
+<BaseLayout
+  title="Verify a Certificate | Nepal Climate Hub"
+  description="Check that a certificate issued by Nepal Climate Hub is authentic by entering its verification code or scanning its QR code."
+  ogUrl="https://nepalclimatehub.org/verify"
+>
+  <main class="main-container">
+    <section class="header-section">
+      <Header logoColor="#1A1B1E" />
+      <div class="mini-nav">
+        <a href="/">Home</a>
+      </div>
+    </section>
+
+    <section class="verify-section">
+      <div class="verify-intro">
+        <p class="verify-eyebrow">Official verification</p>
+        <h1 class="verify-title">Verify a certificate</h1>
+        <p class="verify-lead">
+          Check that a certificate was issued by Nepal Climate Hub. Enter the
+          verification code printed on it, or scan its QR code.
+        </p>
+      </div>
+
+      <CertificateVerify client:load initialCode={initialCode} />
+    </section>
+
+    <section class="footer-section">
+      <Footer />
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  section {
+    padding: 0 48px;
+  }
+
+  .footer-section {
+    background-color: #1a1b1e;
+    color: white;
+  }
+
+  .verify-section {
+    max-width: 640px;
+    width: 100%;
+    margin: 32px auto 96px;
+    box-sizing: content-box;
+  }
+
+  .verify-intro {
+    margin-bottom: 28px;
+  }
+
+  .verify-eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #cefe00;
+    color: #1a1b1e;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+
+  .verify-title {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.15;
+    color: #1a1b1e;
+    margin-bottom: 10px;
+  }
+
+  .verify-lead {
+    font-size: 17px;
+    line-height: 1.55;
+    color: #4b5563;
+  }
+
+  @media screen and (max-width: 768px) {
+    section {
+      padding: 0;
+    }
+
+    .verify-section {
+      padding: 0 20px;
+      margin: 20px auto 56px;
+      box-sizing: border-box;
+    }
+  }
+</style>
+
+<style is:global>
+  .cv-card {
+    background: #ffffff;
+    border: 1px solid #e8eaed;
+    border-radius: 20px;
+    padding: clamp(20px, 4vw, 32px);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 4px 16px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .cv-form {
+    gap: 10px;
+  }
+
+  .cv-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1b1e;
+  }
+
+  .cv-input {
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border: 1px solid #ced4da;
+    border-radius: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+    color: #1a1b1e;
+  }
+
+  .cv-input:focus {
+    outline: none;
+    border-color: #364fc7;
+    box-shadow: 0 0 0 3px rgba(54, 79, 199, 0.15);
+  }
+
+  .cv-hint {
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 8px;
+  }
+
+  .cv-alert {
+    font-size: 14px;
+    color: #b42318;
+    background: #fef3f2;
+    border: 1px solid #fecdca;
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+
+  .cv-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    background: #cefe00;
+    color: #1a1b1e;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .cv-button:hover:not(:disabled) {
+    background: #b8e600;
+  }
+
+  .cv-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .cv-button--secondary {
+    background: #f1f3f5;
+  }
+
+  .cv-button--secondary:hover:not(:disabled) {
+    background: #e5e7eb;
+  }
+
+  .cv-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cv-loading {
+    align-items: center;
+    padding: 56px 24px;
+    color: #4b5563;
+    font-size: 15px;
+  }
+
+  .cv-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #e8eaed;
+    border-top-color: #1a1b1e;
+    border-radius: 50%;
+    animation: cv-spin 0.8s linear infinite;
+  }
+
+  @keyframes cv-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cv-spinner {
+      animation-duration: 2.4s;
+    }
+  }
+
+  .cv-banner {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid;
+  }
+
+  .cv-banner__icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: #ffffff;
+  }
+
+  .cv-banner__title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .cv-banner__text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .cv-banner__text + .cv-banner__text {
+    margin-top: 6px;
+  }
+
+  .cv-banner a,
+  .cv-reasons a {
+    color: #364fc7;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .cv-banner--success {
+    background: #ecfdf3;
+    border-color: #abefc6;
+    color: #05603a;
+  }
+
+  .cv-banner--success .cv-banner__icon {
+    background: #12b76a;
+  }
+
+  .cv-banner--warning {
+    background: #fffaeb;
+    border-color: #fedf89;
+    color: #93370d;
+  }
+
+  .cv-banner--warning .cv-banner__icon {
+    background: #f79009;
+  }
+
+  .cv-banner--danger {
+    background: #fef3f2;
+    border-color: #fecdca;
+    color: #912018;
+  }
+
+  .cv-banner--danger .cv-banner__icon {
+    background: #f04438;
+  }
+
+  .cv-holder {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .cv-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 3px solid #cefe00;
+  }
+
+  .cv-avatar--initials {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f3f5;
+    color: #1a1b1e;
+    font-weight: 700;
+    font-size: 22px;
+  }
+
+  .cv-holder__name {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(20px, 3vw, 24px);
+    line-height: 1.2;
+    color: #1a1b1e;
+    overflow-wrap: anywhere;
+  }
+
+  .cv-holder__role {
+    font-size: 15px;
+    color: #4b5563;
+    margin-top: 2px;
+  }
+
+  .cv-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .cv-detail {
+    background: #f8f9fa;
+    border: 1px solid #eef0f2;
+    border-radius: 12px;
+    padding: 12px 14px;
+    min-width: 0;
+  }
+
+  .cv-detail--wide {
+    grid-column: 1 / -1;
+  }
+
+  .cv-detail dt {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    margin-bottom: 2px;
+  }
+
+  .cv-detail dd {
+    font-size: 15px;
+    font-weight: 500;
+    color: #1a1b1e;
+    overflow-wrap: anywhere;
+  }
+
+  .cv-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .cv-reasons {
+    background: #f8f9fa;
+    border: 1px solid #eef0f2;
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-size: 14px;
+    color: #374151;
+  }
+
+  .cv-reasons__title {
+    font-weight: 600;
+    color: #1a1b1e;
+    margin-bottom: 8px;
+  }
+
+  .cv-reasons ul {
+    padding-left: 1.1rem;
+    margin-bottom: 12px;
+  }
+
+  .cv-reasons li {
+    line-height: 1.5;
+    margin-bottom: 6px;
+  }
+
+  @media screen and (max-width: 520px) {
+    .cv-details {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
