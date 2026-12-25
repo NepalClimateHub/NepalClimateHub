@@ -28,6 +28,7 @@ const SESSION_COOKIE_NAMES = new Set([
 const BLOG_DETAIL_PATTERN = /^\/blogs\/[a-z0-9-]+$/;
 const EVENT_DETAIL_PATTERN = /^\/events\/[a-z0-9-]+$/;
 const OPPORTUNITY_DETAIL_PATTERN = /^\/opportunities\/[a-z0-9-]+$/;
+const PEOPLE_DETAIL_PATTERN = /^\/people\/[a-z0-9-]+$/;
 
 type WorkerCache = {
   match: (request: Request) => Promise<Response | undefined>;
@@ -136,6 +137,10 @@ const CACHE_ROUTES: CacheRoute[] = [
   },
   {
     test: (p) => OPPORTUNITY_DETAIL_PATTERN.test(p),
+    canonicalKey: canonicalPathOnlyKey,
+  },
+  {
+    test: (p) => PEOPLE_DETAIL_PATTERN.test(p),
     canonicalKey: canonicalPathOnlyKey,
   },
   {

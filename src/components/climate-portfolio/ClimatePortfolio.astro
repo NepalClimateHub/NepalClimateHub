@@ -1,0 +1,464 @@
+---
+import achievementIcon from '../../assets/climate-portfolio/achievement.png';
+import briefcaseIcon from '../../assets/climate-portfolio/briefcase.png';
+import conferenceIcon from '../../assets/climate-portfolio/conference.png';
+import educationIcon from '../../assets/climate-portfolio/education.png';
+import presentationIcon from '../../assets/climate-portfolio/presentation.png';
+import publicationIcon from '../../assets/climate-portfolio/publication.png';
+import type {
+  PortfolioItem,
+  PortfolioLinks,
+  PublicClimatePortfolio,
+} from '../../types/climatePortfolio';
+
+interface Props {
+  practitioner: PublicClimatePortfolio;
+}
+
+const { practitioner } = Astro.props;
+const isPro = practitioner.version === 'PRO';
+const pro = isPro ? practitioner.portfolio : undefined;
+const standard = !isPro ? practitioner.portfolio : undefined;
+const profile = pro?.profile;
+const links: PortfolioLinks | undefined = profile?.links ?? standard?.links;
+const displayEmail = profile?.publicEmail ?? standard?.publicEmail;
+const location = practitioner.location
+  ? [
+      practitioner.location.street,
+      practitioner.location.city,
+      practitioner.location.state,
+      practitioner.location.country,
+    ]
+      .filter(Boolean)
+      .join(', ')
+  : '';
+
+const initials = practitioner.fullName
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => part[0]?.toUpperCase())
+  .join('');
+
+function formatDate(value?: string): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+function itemPeriod(item: PortfolioItem): string {
+  if (item.year) return item.year;
+  const start = formatDate(item.startDate);
+  const end = item.endDate
+    ? formatDate(item.endDate)
+    : item.startDate
+      ? 'Present'
+      : '';
+  return [start, end].filter(Boolean).join(' – ');
+}
+
+function itemSubtitle(item: PortfolioItem): string {
+  const primary = item.organization ?? item.institution;
+  return [primary, item.location, itemPeriod(item)].filter(Boolean).join(' | ');
+}
+
+function hasText(value?: string | null): value is string {
+  return Boolean(value?.trim());
+}
+
+const professionalWork =
+  pro?.workExperience?.filter((item) => item.type !== 'VOLUNTEERING') ?? [];
+const volunteeringWork =
+  pro?.workExperience?.filter((item) => item.type === 'VOLUNTEERING') ?? [];
+---
+
+<article class="portfolio-shell" data-version={practitioner.version.toLowerCase()}>
+  <header class="profile-header">
+    <div class="profile-photo-wrap">
+      {
+        practitioner.profilePhotoUrl ? (
+          <img
+            class="profile-photo"
+            src={practitioner.profilePhotoUrl}
+            alt={`${practitioner.fullName}'s profile`}
+            width="290"
+            height="290"
+          />
+        ) : (
+          <div class="profile-photo profile-fallback" aria-label={`${practitioner.fullName}'s initials`}>
+            {initials}
+          </div>
+        )
+      }
+    </div>
+
+    <div class="identity">
+      <p class="eyebrow">Climate Practitioner {isPro && <span>Pro</span>}</p>
+      <h1>{practitioner.fullName}</h1>
+      {
+        hasText(profile?.headline ?? practitioner.currentRole) && (
+          <p class="headline">{profile?.headline ?? practitioner.currentRole}</p>
+        )
+      }
+      {hasText(profile?.affiliation) && <p class="affiliation">{profile.affiliation}</p>}
+      {hasText(profile?.summary) && <p class="summary">{profile.summary}</p>}
+
+      <div class="contact-row">
+        {location && <span class="contact-item"><span aria-hidden="true">●</span>{location}</span>}
+        {displayEmail && <a href={`mailto:${displayEmail}`}>{displayEmail}</a>}
+        {standard?.publicPhone && <a href={`tel:${standard.publicPhone}`}>{standard.publicPhone}</a>}
+      </div>
+
+      {
+        (profile?.expertise?.length || standard?.tags?.length) && (
+          <ul class="tag-list" aria-label="Areas of expertise">
+            {(profile?.expertise ?? standard?.tags ?? []).map((tag) => <li>{tag}</li>)}
+          </ul>
+        )
+      }
+
+      {
+        links && (
+          <nav class="social-links" aria-label={`${practitioner.fullName}'s links`}>
+            {links.website && <a href={links.website} rel="noreferrer">Website</a>}
+            {links.linkedin && <a href={links.linkedin} rel="noreferrer">LinkedIn</a>}
+            {links.instagram && <a href={links.instagram} rel="noreferrer">Instagram</a>}
+            {links.facebook && <a href={links.facebook} rel="noreferrer">Facebook</a>}
+          </nav>
+        )
+      }
+    </div>
+  </header>
+
+  {
+    isPro ? (
+      <>
+        <section class="about-grid portfolio-section">
+          <div>
+            <h2>About Me</h2>
+            {hasText(profile?.about) ? (
+              <div class="long-copy">
+                {profile.about.split(/\n+/).map((paragraph) => <p>{paragraph}</p>)}
+              </div>
+            ) : (
+              <p class="empty-state">No information added</p>
+            )}
+          </div>
+          <aside class="availability-card">
+            <div>
+              <h3>Open To</h3>
+              {profile?.openTo?.length ? (
+                <ul>{profile.openTo.map((item) => <li>{item}</li>)}</ul>
+              ) : (
+                <p>No information added</p>
+              )}
+            </div>
+            <div>
+              <h3>Can contribute with</h3>
+              {profile?.canContributeWith?.length ? (
+                <ul>{profile.canContributeWith.map((item) => <li>{item}</li>)}</ul>
+              ) : (
+                <p>No information added</p>
+              )}
+            </div>
+          </aside>
+        </section>
+
+        <section class="portfolio-section projects-section">
+          <h2>Projects</h2>
+          {pro?.projects?.length ? (
+            <div class="project-grid" data-expandable>
+              {pro.projects.map((item, index) => (
+                <article class:list={['project-card', { 'extra-item': index >= 3 }]}>
+                  {item.imageUrl ? (
+                    <img src={item.imageUrl} alt="" loading="lazy" width="360" height="240" />
+                  ) : (
+                    <div class="project-image-fallback" aria-hidden="true" />
+                  )}
+                  <div class="project-card-copy">
+                    <h3>{item.title || 'Untitled project'}</h3>
+                    {itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}
+                    {item.description && <p>{item.description}</p>}
+                    {item.url && <a href={item.url} rel="noreferrer">View project</a>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p class="empty-state">No information added</p>
+          )}
+          {(pro?.projects?.length ?? 0) > 3 && <button class="see-more" type="button" data-expand-button>See More <span aria-hidden="true">⌄</span></button>}
+        </section>
+
+        <section class="portfolio-section">
+          <h2>Education</h2>
+          {pro?.education?.length ? (
+            <div class="item-list" data-expandable>
+              {pro.education.map((item, index) => (
+                <article class:list={['detail-item', { 'extra-item': index >= 3 }]}>
+                  <img src={educationIcon.src} alt="" width="35" height="35" />
+                  <div>
+                    <h3>{item.qualification ?? item.title ?? 'Education'}</h3>
+                    {itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}
+                    {item.description && <p>{item.description}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : <p class="empty-state">No information added</p>}
+          {(pro?.education?.length ?? 0) > 3 && <button class="see-more" type="button" data-expand-button>See More <span aria-hidden="true">⌄</span></button>}
+        </section>
+
+        <section class="portfolio-section work-section">
+          <h2>Work Experience</h2>
+          <div class="work-tabs" role="tablist" aria-label="Work experience type">
+            <button type="button" role="tab" aria-selected="true" data-work-tab="professional">Professional</button>
+            <button type="button" role="tab" aria-selected="false" data-work-tab="volunteering">Volunteer</button>
+          </div>
+          <div role="tabpanel" data-work-panel="professional">
+            {professionalWork.length ? (
+              <div class="item-list">
+                {professionalWork.map((item) => (
+                  <article class="detail-item">
+                    <img src={briefcaseIcon.src} alt="" width="35" height="35" />
+                    <div>
+                      <h3>{item.title ?? 'Professional experience'}</h3>
+                      {itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}
+                      {item.description && <p>{item.description}</p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <p class="empty-state">No information added</p>}
+          </div>
+          <div role="tabpanel" data-work-panel="volunteering" hidden>
+            {volunteeringWork.length ? (
+              <div class="item-list">
+                {volunteeringWork.map((item) => (
+                  <article class="detail-item">
+                    <img src={briefcaseIcon.src} alt="" width="35" height="35" />
+                    <div>
+                      <h3>{item.title ?? 'Volunteer experience'}</h3>
+                      {itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}
+                      {item.description && <p>{item.description}</p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <p class="empty-state">No information added</p>}
+          </div>
+        </section>
+
+        <section class="portfolio-section">
+          <h2>Engagements</h2>
+          <div class="engagement-grid">
+            <article class="engagement-card">
+              <h3>Workshops &amp; Trainings</h3>
+              {pro?.workshopsAndTrainings?.length ? (
+                <div class="item-list compact-list">
+                  {pro.workshopsAndTrainings.map((item) => (
+                    <div class="detail-item">
+                      <img src={presentationIcon.src} alt="" width="35" height="35" />
+                      <div><h4>{item.title ?? 'Workshop or training'}</h4>{itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}{item.description && <p>{item.description}</p>}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : <p class="empty-state">No information added</p>}
+            </article>
+            <article class="engagement-card">
+              <h3>Events &amp; Conferences</h3>
+              {pro?.eventsAndConferences?.length ? (
+                <div class="item-list compact-list">
+                  {pro.eventsAndConferences.map((item) => (
+                    <div class="detail-item">
+                      <img src={conferenceIcon.src} alt="" width="35" height="35" />
+                      <div><h4>{item.title ?? 'Event or conference'}</h4>{itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}{item.description && <p>{item.description}</p>}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : <p class="empty-state">No information added</p>}
+            </article>
+          </div>
+        </section>
+
+        <section class="portfolio-section">
+          <h2>Publications, Articles &amp; Blogs</h2>
+          {pro?.publications?.length ? (
+            <div class="item-list publication-list" data-expandable>
+              {pro.publications.map((item, index) => (
+                <article class:list={['detail-item', { 'extra-item': index >= 3 }]}>
+                  <img src={publicationIcon.src} alt="" width="24" height="24" />
+                  <div>
+                    <h3>{item.url ? <a href={item.url} rel="noreferrer">{item.title ?? 'Publication'}</a> : item.title ?? 'Publication'}</h3>
+                    {itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : <p class="empty-state">No information added</p>}
+          {(pro?.publications?.length ?? 0) > 3 && <button class="see-more" type="button" data-expand-button>See More <span aria-hidden="true">⌄</span></button>}
+        </section>
+
+        <section class="portfolio-section">
+          <h2>Achievements &amp; Recognition</h2>
+          {pro?.achievements?.length ? (
+            <div class="item-list">
+              {pro.achievements.map((item) => (
+                <article class="detail-item">
+                  <img src={achievementIcon.src} alt="" width="35" height="35" />
+                  <div><h3>{item.title ?? 'Achievement'}</h3>{itemSubtitle(item) && <p class="item-subtitle">{itemSubtitle(item)}</p>}{item.description && <p>{item.description}</p>}</div>
+                </article>
+              ))}
+            </div>
+          ) : <p class="empty-state">No information added</p>}
+        </section>
+      </>
+    ) : (
+      <>
+        <section class="portfolio-section default-about">
+          <h2>About Me</h2>
+          {hasText(standard?.description) ? (
+            <div class="long-copy">{standard.description.split(/\n+/).map((paragraph) => <p>{paragraph}</p>)}</div>
+          ) : <p class="empty-state">No information added</p>}
+        </section>
+        <section class="portfolio-section">
+          <h2>Gallery</h2>
+          {standard?.gallery?.length ? (
+            <div class="gallery-grid" data-expandable>
+              {standard.gallery.map((image, index) => (
+                <figure class:list={[{ 'extra-item': index >= 3 }]}>
+                  <img src={image.imageUrl} alt={image.caption ?? ''} loading="lazy" width="380" height="280" />
+                  {image.caption && <figcaption>{image.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          ) : <p class="empty-state">No information added</p>}
+          {(standard?.gallery?.length ?? 0) > 3 && <button class="see-more" type="button" data-expand-button>See More <span aria-hidden="true">⌄</span></button>}
+        </section>
+      </>
+    )
+  }
+</article>
+
+<script>
+  function initializePortfolio() {
+    const root = document.querySelector('.portfolio-shell');
+    if (!root || root.hasAttribute('data-initialized')) return;
+    root.setAttribute('data-initialized', 'true');
+
+    for (const button of root.querySelectorAll('[data-expand-button]')) {
+      button.addEventListener('click', () => {
+        const section = button.closest('.portfolio-section');
+        const expandable = section?.querySelector('[data-expandable]');
+        if (!expandable) return;
+        const expanded = expandable.classList.toggle('is-expanded');
+        button.innerHTML = `${expanded ? 'See Less' : 'See More'} <span aria-hidden="true">⌄</span>`;
+        button.setAttribute('aria-expanded', String(expanded));
+      });
+    }
+
+    const tabs = root.querySelectorAll('[data-work-tab]');
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const name = tab.getAttribute('data-work-tab');
+        for (const candidate of tabs) {
+          candidate.setAttribute('aria-selected', String(candidate === tab));
+        }
+        for (const panel of root.querySelectorAll('[data-work-panel]')) {
+          panel.toggleAttribute('hidden', panel.getAttribute('data-work-panel') !== name);
+        }
+      });
+    }
+  }
+
+  initializePortfolio();
+  document.addEventListener('astro:page-load', initializePortfolio);
+</script>
+
+<style>
+  .portfolio-shell { max-width: 1280px; margin: 0 auto; padding: 40px 48px 80px; color: #1a1b1e; }
+  .profile-header { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; padding-bottom: 35px; border-bottom: 1px solid rgb(18 18 18 / 30%); }
+  .profile-photo-wrap, .profile-photo { width: 290px; height: 290px; }
+  .profile-photo { display: block; object-fit: cover; }
+  .profile-fallback { display: grid; place-items: center; background: #ebf1f7; color: #364fc7; font: 700 72px/1 'Zilla Slab', serif; }
+  .identity { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .eyebrow { margin-bottom: 8px; color: #364fc7; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .eyebrow span { margin-left: 6px; padding: 3px 9px; border-radius: 999px; background: #cefe00; color: #1a1b1e; }
+  h1 { font: 700 clamp(36px, 5vw, 64px)/.98 'Zilla Slab', serif; }
+  .headline { margin-top: 8px; font-size: 20px; font-weight: 500; }
+  .affiliation, .summary { margin-top: 8px; line-height: 1.5; }
+  .summary { max-width: 850px; color: rgb(26 27 30 / 75%); }
+  .contact-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; font-size: 14px; }
+  .contact-row a, .social-links a { color: #364fc7; text-decoration: underline; text-underline-offset: 3px; }
+  .contact-item { display: inline-flex; gap: 8px; align-items: center; }
+  .contact-item span { color: #364fc7; font-size: 9px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; list-style: none; }
+  .tag-list li { padding: 5px 12px; border: 1px solid #adb5bd; border-radius: 999px; font-size: 13px; }
+  .social-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: auto; padding-top: 20px; font-size: 14px; }
+  .portfolio-section { padding-top: 64px; }
+  .portfolio-section h2 { margin-bottom: 32px; font: 600 clamp(28px, 3vw, 32px)/1.2 Roboto, sans-serif; }
+  .portfolio-section h3, .portfolio-section h4 { line-height: 1.35; }
+  .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 56px; }
+  .long-copy { display: grid; gap: 16px; max-width: 850px; font-size: 17px; line-height: 1.7; }
+  .availability-card { align-self: start; display: grid; gap: 28px; padding: 22px; background: #dcff64; border-radius: 4px; }
+  .availability-card h3 { margin-bottom: 12px; font-size: 18px; }
+  .availability-card ul { display: grid; gap: 8px; padding-left: 18px; font-size: 14px; }
+  .availability-card p { font-size: 14px; }
+  .project-grid, .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .project-card { min-width: 0; overflow: hidden; border: 1px solid #ced4da; border-radius: 8px; background: white; }
+  .project-card > img, .project-image-fallback { width: 100%; aspect-ratio: 1.35; object-fit: cover; background: #ebf1f7; }
+  .project-card-copy { display: grid; gap: 7px; padding: 16px; }
+  .project-card-copy h3 { font-size: 19px; }
+  .project-card-copy p { line-height: 1.45; }
+  .project-card-copy a, .publication-list a { color: #364fc7; text-decoration: underline; }
+  .item-list { display: grid; gap: 24px; }
+  .detail-item { display: grid; grid-template-columns: 35px minmax(0, 1fr); gap: 20px; }
+  .detail-item > img { width: 35px; height: 35px; object-fit: contain; }
+  .detail-item h3 { font-size: 18px; font-weight: 500; }
+  .detail-item h4 { font-size: 17px; font-weight: 500; }
+  .detail-item p { margin-top: 5px; line-height: 1.45; }
+  .item-subtitle { color: rgb(26 27 30 / 65%); font-size: 15px; font-style: italic; }
+  .work-tabs { display: flex; gap: 8px; margin: -14px 0 24px; }
+  .work-tabs button { padding: 6px 14px; border: 1px solid #364fc7; border-radius: 999px; background: white; color: #364fc7; cursor: pointer; }
+  .work-tabs button[aria-selected='true'] { background: #cefe00; border-color: #cefe00; color: #1a1b1e; }
+  .engagement-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .engagement-card { padding: 20px; border: 1px solid #1a1b1e; border-radius: 8px; }
+  .engagement-card > h3 { margin-bottom: 24px; font-size: 20px; }
+  .compact-list { gap: 20px; }
+  .publication-list .detail-item { grid-template-columns: 24px minmax(0, 1fr); gap: 20px; }
+  .publication-list .detail-item > img { width: 24px; height: 24px; }
+  .gallery-grid figure { min-width: 0; }
+  .gallery-grid img { display: block; width: 100%; aspect-ratio: 1.35; object-fit: cover; border-radius: 8px; }
+  .gallery-grid figcaption { margin-top: 8px; color: rgb(26 27 30 / 70%); font-size: 14px; }
+  .empty-state { color: rgb(26 27 30 / 60%); font-style: italic; }
+  .extra-item { display: none; }
+  .is-expanded .extra-item { display: grid; }
+  .see-more { display: flex; align-items: center; gap: 6px; margin: 30px auto 0; padding: 7px 16px; border: 1px solid #364fc7; border-radius: 999px; background: white; color: #364fc7; cursor: pointer; }
+
+  @media (max-width: 900px) {
+    .portfolio-shell { padding-inline: 24px; }
+    .profile-header { grid-template-columns: 220px minmax(0, 1fr); }
+    .profile-photo-wrap, .profile-photo { width: 220px; height: 220px; }
+    .about-grid { grid-template-columns: 1fr 240px; gap: 28px; }
+  }
+
+  @media (max-width: 700px) {
+    .portfolio-shell { padding: 24px 20px 56px; }
+    .profile-header { grid-template-columns: 1fr; }
+    .profile-photo-wrap, .profile-photo { width: 100%; height: auto; aspect-ratio: 1; }
+    .identity { align-items: stretch; }
+    h1 { font-size: 42px; }
+    .social-links { margin-top: 0; }
+    .portfolio-section { padding-top: 48px; }
+    .portfolio-section h2 { margin-bottom: 24px; }
+    .about-grid, .engagement-grid { grid-template-columns: 1fr; }
+    .availability-card { order: -1; }
+    .project-grid, .gallery-grid { grid-template-columns: 1fr; }
+    .detail-item { gap: 14px; }
+  }
+</style>

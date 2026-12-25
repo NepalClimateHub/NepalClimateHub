@@ -135,3 +135,4 @@ export * from './blogs.api';
 export * from './resources.api';
 export * from './projects.api';
 export * from './vacancies.api';
+export * from './climatePortfolios.api';

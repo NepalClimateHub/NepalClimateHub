@@ -1,0 +1,95 @@
+---
+import { ApiError, fetchPublicClimatePortfolio } from '../../api';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import ClimatePortfolio from '../../components/climate-portfolio/ClimatePortfolio.astro';
+import BaseLayout from '../../layouts/Layout.astro';
+import '../../styles/global.css';
+import type { PublicClimatePortfolio } from '../../types/climatePortfolio';
+
+const username = Astro.params.username?.trim() ?? '';
+let practitioner: PublicClimatePortfolio | undefined;
+let loadError = false;
+
+try {
+  practitioner = await fetchPublicClimatePortfolio(username);
+} catch (error) {
+  if (error instanceof ApiError && error.status === 404) {
+    Astro.response.status = 404;
+  } else {
+    Astro.response.status = 503;
+    loadError = true;
+    console.error(`Unable to load Climate Portfolio for ${username}`, error);
+  }
+}
+
+const title = practitioner
+  ? `${practitioner.fullName} | Climate Practitioner | Nepal Climate Hub`
+  : loadError
+    ? 'Climate Portfolio unavailable | Nepal Climate Hub'
+    : 'Climate Practitioner not found | Nepal Climate Hub';
+const description = practitioner
+  ? practitioner.version === 'PRO'
+    ? practitioner.portfolio.profile?.summary ||
+      practitioner.portfolio.profile?.about ||
+      `Explore ${practitioner.fullName}'s climate portfolio.`
+    : practitioner.portfolio.description ||
+      `Explore ${practitioner.fullName}'s climate portfolio.`
+  : 'The requested Climate Practitioner portfolio could not be found.';
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogImage={practitioner?.profilePhotoUrl ?? '/favicon.png'}
+>
+  <main class="main-container">
+    <section class="header-section">
+      <Header logoColor="#1A1B1E" />
+      <Breadcrumbs
+        data={[
+          { label: 'Climate Practitioners', href: '/climate-champions' },
+          { label: practitioner?.fullName ?? username },
+        ]}
+      />
+    </section>
+
+    {
+      practitioner ? (
+        <ClimatePortfolio practitioner={practitioner} />
+      ) : (
+        <section class="portfolio-message" aria-labelledby="portfolio-message-title">
+          <p class="message-kicker">Climate Practitioners</p>
+          <h1 id="portfolio-message-title">
+            {loadError ? 'This portfolio is temporarily unavailable' : 'Portfolio not found'}
+          </h1>
+          <p>
+            {loadError
+              ? 'Please try again in a little while.'
+              : 'This profile may not exist or may still be waiting for approval.'}
+          </p>
+          <a href="/climate-champions">Explore Climate Practitioners</a>
+        </section>
+      )
+    }
+
+    <section class="footer-section">
+      <Footer />
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .header-section, .footer-section { padding: 0 48px; }
+  .footer-section { background: #1a1b1e; color: white; }
+  .portfolio-message { max-width: 1280px; min-height: 440px; margin: 0 auto; padding: 96px 48px; }
+  .message-kicker { margin-bottom: 12px; color: #364fc7; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+  .portfolio-message h1 { max-width: 760px; font: 700 clamp(40px, 6vw, 72px)/1 'Zilla Slab', serif; }
+  .portfolio-message > p:not(.message-kicker) { margin: 20px 0 28px; font-size: 18px; }
+  .portfolio-message a { display: inline-block; padding: 9px 18px; border-radius: 999px; background: #cefe00; color: #1a1b1e; }
+  @media (max-width: 768px) {
+    .header-section, .footer-section { padding: 0; }
+    .portfolio-message { padding: 72px 20px; }
+  }
+</style>
